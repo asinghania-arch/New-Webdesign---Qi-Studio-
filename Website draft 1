@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>cove craft — 3D Rendering & AI Media Studio</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Syne:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root { --bg-dark: #0a0a0a; --green: #00ff88; --blue: #4d6bfa; --red: #ff3366; }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { background: var(--bg-dark); color: white; font-family: 'Inter', sans-serif; overflow-x: hidden; cursor: none; }
+        .font-display { font-family: 'Syne', sans-serif; }
+        .cursor { width: 20px; height: 20px; border: 2px solid rgba(255,255,255,0.5); border-radius: 50%; position: fixed; pointer-events: none; z-index: 9999; transition: transform 0.1s ease, border-color 0.2s; mix-blend-mode: difference; }
+        .cursor.hover { transform: scale(2); border-color: var(--green); }
+        .blob-container { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; overflow: hidden; }
+        .blob { position: absolute; border-radius: 50%; filter: blur(80px); opacity: 0.6; transition: transform 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94); will-change: transform; }
+        .blob-green { width: 600px; height: 600px; background: radial-gradient(circle, rgba(0,255,136,0.4) 0%, rgba(0,255,136,0) 70%); top: 10%; right: 20%; }
+        .blob-blue { width: 500px; height: 500px; background: radial-gradient(circle, rgba(77,107,250,0.5) 0%, rgba(77,107,250,0) 70%); top: 40%; left: 10%; }
+        .blob-red { width: 550px; height: 550px; background: radial-gradient(circle, rgba(255,51,102,0.4) 0%, rgba(255,51,102,0) 70%); bottom: 20%; right: 10%; }
+        .noise { position: fixed; top: 0; left: 0; width: 100%; height: 100%; opacity: 0.03; z-index: 1; pointer-events: none; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E"); }
+        .content { position: relative; z-index: 10; }
+        nav { position: fixed; top: 0; left: 0; right: 0; z-index: 100; padding: 2rem 4rem; display: flex; justify-content: space-between; align-items: center; mix-blend-mode: difference; }
+        .logo { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 1.5rem; letter-spacing: -0.02em; line-height: 0.9; }
+        .menu-btn { width: 32px; height: 20px; display: flex; flex-direction: column; justify-content: space-between; cursor: pointer; }
+        .menu-btn span { width: 100%; height: 2px; background: white; transition: all 0.3s ease; }
+        section { min-height: 100vh; padding: 8rem 4rem; display: flex; flex-direction: column; justify-content: center; }
+        .hero { padding-top: 12rem; }
+        .eyebrow { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.2em; color: rgba(255,255,255,0.5); margin-bottom: 2rem; font-family: 'Inter', sans-serif; font-weight: 500; }
+        h1 { font-family: 'Syne', sans-serif; font-size: clamp(3rem, 8vw, 7rem); font-weight: 600; line-height: 0.95; letter-spacing: -0.03em; max-width: 900px; }
+        .accent-green { color: var(--green); }
+        .accent-blue { color: var(--blue); }
+        .accent-red { color: var(--red); }
+        .hero-subtext { max-width: 400px; margin-top: 2rem; color: rgba(255,255,255,0.6); font-size: 0.95rem; line-height: 1.6; }
+        .btn-group { display: flex; gap: 1rem; margin-top: 2.5rem; }
+        .btn { padding: 0.875rem 1.5rem; border-radius: 50px; font-size: 0.85rem; font-weight: 500; transition: all 0.3s ease; cursor: pointer; border: none; font-family: 'Inter', sans-serif; }
+        .btn-primary { background: white; color: black; }
+        .btn-primary:hover { background: var(--green); transform: translateY(-2px); }
+        .btn-secondary { background: transparent; color: white; border: 1px solid rgba(255,255,255,0.3); }
+        .btn-secondary:hover { border-color: white; background: rgba(255,255,255,0.05); }
+        .services h2 { font-family: 'Syne', sans-serif; font-size: clamp(2rem, 5vw, 4rem); font-weight: 600; line-height: 1.1; margin-bottom: 1.5rem; }
+        .services-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; margin-top: 3rem; }
+        .service-card { background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 16px; padding: 2rem; transition: all 0.4s ease; cursor: pointer; }
+        .service-card:hover { background: rgba(255,255,255,0.06); transform: translateY(-5px); border-color: rgba(255,255,255,0.15); }
+        .service-card.featured { background: linear-gradient(135deg, rgba(0,255,136,0.1) 0%, rgba(0,255,136,0.02) 100%); border-color: rgba(0,255,136,0.2); }
+        .service-card.featured:hover { border-color: rgba(0,255,136,0.4); }
+        .service-icon { width: 40px; height: 40px; margin-bottom: 1rem; opacity: 0.8; }
+        .service-title { font-family: 'Syne', sans-serif; font-size: 1.1rem; font-weight: 600; margin-bottom: 0.5rem; }
+        .service-desc { font-size: 0.85rem; color: rgba(255,255,255,0.5); line-height: 1.5; }
+        .feature-section { display: grid; grid-template-columns: 1fr 1fr; gap: 4rem; align-items: center; }
+        .feature-content h2 { font-family: 'Syne', sans-serif; font-size: clamp(2.5rem, 5vw, 4.5rem); font-weight: 600; line-height: 1.05; margin-bottom: 1.5rem; }
+        .feature-content p { color: rgba(255,255,255,0.6); font-size: 1rem; line-height: 1.7; max-width: 480px; }
+        .feature-visual { aspect-ratio: 4/3; background: rgba(255,255,255,0.03); border-radius: 24px; border: 1px solid rgba(255,255,255,0.08); display: flex; align-items: center; justify-content: center; overflow: hidden; position: relative; }
+        .feature-visual::before { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 50% 50%, rgba(0,255,136,0.1) 0%, transparent 70%); opacity: 0; transition: opacity 0.5s ease; }
+        .feature-visual:hover::before { opacity: 1; }
+        .contact h2 { font-family: 'Syne', sans-serif; font-size: clamp(2.5rem, 5vw, 4rem); font-weight: 600; line-height: 1.1; margin-bottom: 3rem; }
+        .contact-form { max-width: 600px; display: grid; gap: 1.5rem; }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+        input, textarea { width: 100%; padding: 1rem 1.25rem; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; color: white; font-family: 'Inter', sans-serif; font-size: 0.95rem; transition: all 0.3s ease; }
+        input:focus, textarea:focus { outline: none; border-color: rgba(0,255,136,0.5); background: rgba(255,255,255,0.05); }
+        input::placeholder, textarea::placeholder { color: rgba(255,255,255,0.3); }
+        textarea { min-height: 120px; resize: vertical; }
+        footer { padding: 4rem; border-top: 1px solid rgba(255,255,255,0.08); display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; color: rgba(255,255,255,0.4); font-family: 'Inter', sans-serif; }
+        .footer-links { display: flex; gap: 2rem; }
+        .footer-links a { color: rgba(255,255,255,0.4); text-decoration: none; transition: color 0.3s ease; }
+        .footer-links a:hover { color: white; }
+        .reveal { opacity: 0; transform: translateY(30px); }
+        @media (max-width: 968px) { .services-grid { grid-template-columns: 1fr; } .feature-section { grid-template-columns: 1fr; } .form-row { grid-template-columns: 1fr; } nav { padding: 1.5rem 2rem; } section { padding: 6rem 2rem; } }
+    </style>
+</head>
+<body>
+    <div class="cursor"></div>
+    <div class="blob-container">
+        <div class="blob blob-green" data-blob="green"></div>
+        <div class="blob blob-blue" data-blob="blue"></div>
+        <div class="blob blob-red" data-blob="red"></div>
+    </div>
+    <div class="noise"></div>
+    <nav>
+        <div class="logo">cove<br>craft</div>
+        <div class="menu-btn"><span></span><span></span><span></span></div>
+    </nav>
+    <main class="content">
+        <section class="hero">
+            <div class="eyebrow">3D Rendering & AI Media Studio</div>
+            <h1 class="reveal">We craft visuals<br>that spark<br><span class="accent-green">curiosity.</span></h1>
+            <p class="hero-subtext reveal">Intelligent, high-fidelity visuals for spaces, brands, and immersive digital worlds.</p>
+            <div class="btn-group reveal">
+                <button class="btn btn-primary">Explore our craft</button>
+                <button class="btn btn-secondary">Start a project</button>
+            </div>
+        </section>
+        <section class="services">
+            <div class="eyebrow reveal">What we do</div>
+            <h2 class="reveal">Three core services.<br>And a whole lot <span class="accent-green">more.</span></h2>
+            <p class="reveal" style="color: rgba(255,255,255,0.5); max-width: 500px;">Our three signature disciplines are where we go deep. But the full studio does more — here's everything in our craft.</p>
+            <div class="services-grid">
+                <div class="service-card featured reveal"><div class="service-icon" style="background: linear-gradient(135deg, #00ff88 0%, #00cc6a 100%); border-radius: 8px;"></div><div class="service-title">Architectural & Interior 3D Spaces</div><div class="service-desc">Photorealistic environments for unbuilt architecture</div></div>
+                <div class="service-card reveal"><div class="service-icon" style="background: linear-gradient(135deg, #4d6bfa 0%, #3d5bea 100%); border-radius: 8px;"></div><div class="service-title">Interior Visualization & CGI</div><div class="service-desc">Immersive interior renders with perfect lighting</div></div>
+                <div class="service-card reveal"><div class="service-icon" style="background: linear-gradient(135deg, #ff3366 0%, #e62e5c 100%); border-radius: 8px;"></div><div class="service-title">AI & CGI Mix Videos</div><div class="service-desc">Hybrid AI-generated and traditional CGI content</div></div>
+                <div class="service-card reveal"><div class="service-title">Product Visualization</div><div class="service-desc">3D renders for e-commerce & marketing</div></div>
+                <div class="service-card reveal"><div class="service-title">Virtual Staging</div><div class="service-desc">Digital furniture for real estate</div></div>
+                <div class="service-card reveal"><div class="service-title">VR / AR Experiences</div><div class="service-desc">Immersive walkthroughs & interactive spaces</div></div>
+                <div class="service-card reveal"><div class="service-title">3D Animation</div><div class="service-desc">Motion graphics & product animations</div></div>
+                <div class="service-card reveal"><div class="service-title">Concept Visualization</div><div class="service-desc">Early-stage 3D mockups for design direction</div></div>
+                <div class="service-card reveal"><div class="service-title">Social Content Visuals</div><div class="service-desc">AI-generated stills & short-form video</div></div>
+            </div>
+        </section>
+        <section class="feature-section">
+            <div class="feature-content reveal"><div class="eyebrow">Service 01</div><h2>3D Space <span class="accent-blue">Design</span><br>you can walk into.</h2><p>Step inside before a single wall is built. We create fully interactive, walkable 3D environments — luxury residences, commercial interiors, hospitality spaces — letting clients experience the vision in real time.</p><div class="btn-group"><button class="btn btn-primary">Start a space project</button><button class="btn btn-secondary">Service kit →</button></div></div>
+            <div class="feature-visual reveal"><div style="width: 60%; height: 60%; background: linear-gradient(135deg, rgba(77,107,250,0.2) 0%, rgba(77,107,250,0.05) 100%); border-radius: 16px; border: 1px solid rgba(77,107,250,0.2);"></div></div>
+        </section>
+        <section class="feature-section">
+            <div class="feature-visual reveal"><div style="width: 60%; height: 60%; background: linear-gradient(135deg, rgba(0,255,136,0.2) 0%, rgba(0,255,136,0.05) 100%); border-radius: 16px; border: 1px solid rgba(0,255,136,0.2);"></div></div>
+            <div class="feature-content reveal"><div class="eyebrow">Service 02</div><h2><span class="accent-green">CGI</span> so precise<br>you'll smell<br>the concrete.</h2><p>Every pixel deliberate. We produce still and animated CGI that communicates the texture, light, and feel of a space with the kind of fidelity that wins briefs and closes deals.</p><div class="btn-group"><button class="btn btn-primary">Start a render project</button><button class="btn btn-secondary">Service kit →</button></div></div>
+        </section>
+        <section class="feature-section">
+            <div class="feature-content reveal"><div class="eyebrow">Service 03</div><h2>Not just rendered.<br>Not just <span class="accent-green">generated.</span><br>Both.</h2><p>We fuse AI-driven imagery with precision 3D animation to produce brand films, social content, and campaign visuals that are impossible to ignore. The kind of thing your audience screenshots.</p><div class="btn-group"><button class="btn btn-primary">Start a video project</button><button class="btn btn-secondary">Let's craft →</button></div></div>
+            <div class="feature-visual reveal"><div style="width: 60%; height: 60%; background: linear-gradient(135deg, rgba(255,51,102,0.2) 0%, rgba(255,51,102,0.05) 100%); border-radius: 16px; border: 1px solid rgba(255,51,102,0.2);"></div></div>
+        </section>
+        <section class="contact">
+            <div class="eyebrow reveal">Let's craft</div>
+            <h2 class="reveal">Turn your wildest idea into<br>a <span class="accent-green">custom-crafted</span> visual.</h2>
+            <p class="reveal" style="color: rgba(255,255,255,0.5); margin-bottom: 2rem;">Tell us what you're building. We'll figure out which dimension it lives in.</p>
+            <form class="contact-form reveal">
+                <div class="form-row"><input type="text" placeholder="Your name" required><input type="text" placeholder="Company / project"></div>
+                <input type="email" placeholder="Email address" required>
+                <input type="text" placeholder="What are you looking for?">
+                <textarea placeholder="Tell us about the project. The wilder, the better."></textarea>
+                <div class="btn-group" style="margin-top: 0;"><button type="submit" class="btn btn-primary">Send it →</button></div>
+            </form>
+        </section>
+        <footer><div>© 2026 cove craft. All rights reserved.</div><div class="footer-links"><a href="#">Instagram</a><a href="#">Behance</a><a href="#">LinkedIn</a><a href="#">Email</a></div></footer>
+    </main>
+    <script>
+        gsap.registerPlugin(ScrollTrigger);
+        const cursor = document.querySelector('.cursor');
+        let mouseX = 0, mouseY = 0, cursorX = 0, cursorY = 0;
+        document.addEventListener('mousemove', (e) => { mouseX = e.clientX; mouseY = e.clientY; });
+        function animateCursor() { cursorX += (mouseX - cursorX) * 0.1; cursorY += (mouseY - cursorY) * 0.1; cursor.style.left = cursorX - 10 + 'px'; cursor.style.top = cursorY - 10 + 'px'; requestAnimationFrame(animateCursor); }
+        animateCursor();
+        document.querySelectorAll('button, a, .service-card, input, textarea').forEach(el => { el.addEventListener('mouseenter', () => cursor.classList.add('hover')); el.addEventListener('mouseleave', () => cursor.classList.remove('hover')); });
+        const blobs = document.querySelectorAll('.blob'), blobData = [];
+        blobs.forEach((blob, index) => { const rect = blob.getBoundingClientRect(); blobData.push({ element: blob, originalX: rect.left + rect.width / 2, originalY: rect.top + rect.height / 2, currentX: rect.left + rect.width / 2, currentY: rect.top + rect.height / 2, vx: 0, vy: 0, radius: 200, strength: 0.15, returnSpeed: 0.08, floatSpeed: 0.0005 + Math.random() * 0.0003, floatOffset: Math.random() * Math.PI * 2, floatAmp: 20 + Math.random() * 15 }); });
+        window.addEventListener('resize', () => { blobData.forEach((data) => { const rect = data.element.getBoundingClientRect(); data.originalX = rect.left + rect.width / 2; data.originalY = rect.top + rect.height / 2; }); });
+        let time = 0;
+        function animateBlobs() {
+            time += 1;
+            blobData.forEach((data) => {
+                const dx = mouseX - data.currentX, dy = mouseY - data.currentY, distance = Math.sqrt(dx * dx + dy * dy);
+                if (distance < data.radius && distance > 0) { const force = (1 - distance / data.radius) * data.strength, angle = Math.atan2(dy, dx); data.vx -= Math.cos(angle) * force * 50; data.vy -= Math.sin(angle) * force * 50; }
+                const floatX = Math.sin(time * data.floatSpeed + data.floatOffset) * data.floatAmp, floatY = Math.cos(time * data.floatSpeed * 0.7 + data.floatOffset) * data.floatAmp;
+                const targetX = data.originalX + floatX, targetY = data.originalY + floatY;
+                data.vx += (targetX - data.currentX) * data.returnSpeed; data.vy += (targetY - data.currentY) * data.returnSpeed;
+                data.vx *= 0.92; data.vy *= 0.92;
+                data.currentX += data.vx; data.currentY += data.vy;
+                data.element.style.transform = `translate(${data.currentX - data.originalX}px, ${data.currentY - data.originalY}px)`;
+            });
+            requestAnimationFrame(animateBlobs);
+        }
+        animateBlobs();
+        document.querySelectorAll('.reveal').forEach((el, index) => { gsap.fromTo(el, { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.8, ease: 'power2.out', scrollTrigger: { trigger: el, start: 'top 85%', toggleActions: 'play none none reverse' }, delay: index % 3 * 0.1 }); });
+        gsap.to('.blob-green', { y: -100, ease: 'none', scrollTrigger: { trigger: 'body', start: 'top top', end: 'bottom bottom', scrub: 1 } });
+        gsap.to('.blob-blue', { y: -150, ease: 'none', scrollTrigger: { trigger: 'body', start: 'top top', end: 'bottom bottom', scrub: 1.5 } });
+        gsap.to('.blob-red', { y: -80, ease: 'none', scrollTrigger: { trigger: 'body', start: 'top top', end: 'bottom bottom', scrub: 0.8 } });
+        document.querySelector('.contact-form').addEventListener('submit', (e) => { e.preventDefault(); const btn = e.target.querySelector('.btn-primary'), originalText = btn.textContent; btn.textContent = 'Sent!'; btn.style.background = '#00ff88'; setTimeout(() => { btn.textContent = originalText; btn.style.background = ''; e.target.reset(); }, 2000); });
+    </script>
+</body>
+</html>
